@@ -6028,7 +6028,7 @@ func_mode_link ()
 	      if test -n "$inst_prefix_dir"; then
 		case $libdir in
 		  [\\/]*)
-		    add_dir="$add_dir -L$inst_prefix_dir$libdir"
+		    add_dir=" -L$inst_prefix_dir$libdir"
 		    ;;
 		esac
 	      fi
