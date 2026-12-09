@@ -87,7 +87,7 @@ proc run_display_test { dir cflags gprofflags tflags } {
       set out [lindex $output 1]
       if {[file exists "$tdir/diff.out"]} then {
         send_log "comparison of results in $dir failed:\n$out\n"
-        set pltf [exec uname -i]
+        set pltf [exec uname -m]
         if { $pltf == "aarch64" } {
           xfail $dir
           return 0
