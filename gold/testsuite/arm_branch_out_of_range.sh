@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_branch_out_of_range.sh -- test ARM/THUMB/THUMB branch instructions whose
 # targets are just out of the branch range limits.

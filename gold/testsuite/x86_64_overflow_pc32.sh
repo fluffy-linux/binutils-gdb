@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # x86_64_overflow_pc32.sh -- a test case for overflow checking.
 

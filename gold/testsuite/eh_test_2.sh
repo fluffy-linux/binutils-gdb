@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # eh_test_2.sh -- check that .eh_frame_hdr is valid.
 

@@ -1,4 +1,4 @@
-#! /bin/sh
+#!/sw/bash/bin/sh
 # texi2dvi --- produce DVI (or PDF) files from Texinfo (or (La)TeX) sources.
 #
 # Copyright 1992-2019 Free Software Foundation, Inc.

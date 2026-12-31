@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # icf_preemptible_functions_test.sh -- test --icf=all
 

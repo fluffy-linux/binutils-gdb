@@ -1,4 +1,4 @@
-#! /usr/bin/perl
+#!/sw/perl/bin/perl
 
 # This script converts a "bb.out" file into a format
 # suitable for processing by gprof

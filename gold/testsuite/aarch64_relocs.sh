@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # aarch64_relocs.sh -- test AArch64 relocations.
 

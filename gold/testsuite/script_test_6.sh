@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # script_test_6.sh -- test for -Ttext, -Tdata and -Tbss with a script.
 

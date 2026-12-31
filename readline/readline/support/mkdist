@@ -1,4 +1,4 @@
-#! /bin/bash -
+#!/sw/bash/bin/bash -
 #
 # mkdist - make a distribution directory from a master manifest file
 #

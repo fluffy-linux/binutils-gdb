@@ -1,4 +1,4 @@
-#!/usr/bin/perl
+#!/sw/perl/bin/perl
 
 # This Perl script tweaks GDB sources to be more useful for Doxygen.
 

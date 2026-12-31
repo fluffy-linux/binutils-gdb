@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # weak_plt.sh -- test calling a weak undefined function.
 

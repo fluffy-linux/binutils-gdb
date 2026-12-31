@@ -1,4 +1,4 @@
-#!/usr/bin/perl
+#!/sw/perl/bin/perl
 
 # Transform K&R C function definitions into ANSI equivalent.
 #

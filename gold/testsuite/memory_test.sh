@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # memory_test.sh -- test MEMORY regions.
 

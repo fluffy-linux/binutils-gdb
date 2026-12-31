@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # pr20717.sh -- test --gc-sections for an unused orphan section
 # when the last section in the linker script has a KEEP statement.

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_target1_abs.sh -- test --target1-abs option.
 # This test is based on ld/testsuite/ld-arm/arm-target1-abs.d.

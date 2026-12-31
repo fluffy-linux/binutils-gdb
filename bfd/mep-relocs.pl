@@ -1,4 +1,4 @@
-#!/usr/bin/perl
+#!/sw/perl/bin/perl
 # -*- perl -*-
 #
 # Toshiba MeP Media Engine Relocation Generator

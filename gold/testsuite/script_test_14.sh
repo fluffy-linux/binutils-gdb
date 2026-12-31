@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # script_test_14.sh -- test SORT_BY_INIT_PRIORITY
 

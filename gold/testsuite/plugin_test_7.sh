@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # plugin_test_7.sh -- a test case for the plugin API with GC.
 

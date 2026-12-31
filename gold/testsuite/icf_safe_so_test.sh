@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # icf_safe_so_test.sh -- test --icf=safe
 

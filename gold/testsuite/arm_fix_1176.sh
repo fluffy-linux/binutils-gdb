@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_fix_1176.sh -- a test case for the ARM1176 workaround.
 

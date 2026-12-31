@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_farcall_thumb_arm.sh -- a test case for Thumb->ARM farcall veneers.
 

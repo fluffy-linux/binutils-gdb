@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # gc_tls_test.sh -- test -- gc + tls
 

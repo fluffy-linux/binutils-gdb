@@ -1,4 +1,4 @@
-#! /bin/sh
+#!/sw/bash/bin/sh
 #
 # mkdirs - a work-alike for `mkdir -p'
 #

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # script_test_8.sh -- test for SEGMENT_START expressions with
 # -Ttext, -Tdata and -Tbss in a script.

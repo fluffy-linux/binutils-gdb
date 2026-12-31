@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # script_test_15a.sh -- test for .bss placement.
 

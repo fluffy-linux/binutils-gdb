@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # script_test_13.sh -- test that internally created sections obey
 # the order from the linker script.

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # ver_test_14.sh -- a test case for version scripts
 

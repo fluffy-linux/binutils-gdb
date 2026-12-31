@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/sw/bash/bin/bash
 #   Copyright (C) 1990-2024 Free Software Foundation
 #
 # This file is free software; you can redistribute it and/or modify

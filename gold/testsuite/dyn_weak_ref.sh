@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # dyn_weak_ref.sh -- test weak reference remains weak in output even if
 # gold sees a dynamic weak reference before a static one.

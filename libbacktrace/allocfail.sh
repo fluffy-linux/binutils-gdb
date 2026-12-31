@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # allocfail.sh -- Test for libbacktrace library.
 # Copyright (C) 2018-2024 Free Software Foundation, Inc.

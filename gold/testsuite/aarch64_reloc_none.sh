@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # aarch64_reloc_none.sh -- test that R_AARCH64_NONE can be used
 # to prevent garbage collecting a section.

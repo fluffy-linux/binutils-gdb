@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # retain.sh -- Tests for SHF_GNU_RETAIN.
 

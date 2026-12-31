@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # two_file_shared.sh -- check that debug info gets symbol addresses
 

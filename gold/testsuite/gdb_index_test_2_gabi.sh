@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # gdb_index_test_2gabi.sh -- a test case for the --gdb-index option.
 

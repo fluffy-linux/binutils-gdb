@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_exidx_test.sh -- a test case for .ARM.exidx section.
 

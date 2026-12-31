@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # pr18689.sh  -- a test case for compressed .debug_macro sections.
 

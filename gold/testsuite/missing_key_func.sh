@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # missing_key_func.sh -- a test case for printing error messages when
 # a class is missing its key function.

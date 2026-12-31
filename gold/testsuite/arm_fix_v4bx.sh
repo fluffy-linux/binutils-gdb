@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_v4bx.sh -- a test case for --fix-v4bx and --fix-v4bx-interworking.
 

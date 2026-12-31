@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # ehdr_start_test_4.sh -- test that __ehdr_start symbol is undefined.
 

@@ -1,4 +1,4 @@
-#! /bin/sh
+#!/sw/bash/bin/sh
 # runtest wrapper to reliably reproduce racy incomplete reads in the testsuite.
 
 # Copyright (C) 2013-2025 Free Software Foundation, Inc.

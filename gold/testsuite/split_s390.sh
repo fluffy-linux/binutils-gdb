@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # split_s390.sh -- test -fstack-split for s390
 

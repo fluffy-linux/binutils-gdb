@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # x86_64_indirect_call_to_direct.sh -- a test for indirect call(jump) to direct
 # conversion.

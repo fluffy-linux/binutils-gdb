@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # ifuncmod1.sh -- check that local IFUNC symbol is grouped with locals.
 

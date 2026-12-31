@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 # Replace $LINENO on the fly.
 # Copyright (C) 2023-2025 Free Software Foundation, Inc.
 #

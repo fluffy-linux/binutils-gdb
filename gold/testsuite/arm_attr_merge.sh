@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_attr_merge.sh -- test ARM attributes merging.
 

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # ver_test_8.sh -- check that __GLOBAL_OFFSET_TABLE__ is defined only once.
 

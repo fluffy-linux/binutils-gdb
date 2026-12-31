@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # retain_symbols_file_test.sh -- a test case for -retain-symbols-file
 

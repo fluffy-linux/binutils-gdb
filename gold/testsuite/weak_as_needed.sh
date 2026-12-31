@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # weak_as_needed.sh -- a test case for version handling with weak symbols
 # and --as-needed libraries.

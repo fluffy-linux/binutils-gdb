@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # dynamic_list.sh -- test --dynamic-list and --dynamic-list-*
 

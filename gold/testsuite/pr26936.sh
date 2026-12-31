@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # pr26936.sh -- Tests for relocations in debug sections against linkonce
 # and comdat sections.

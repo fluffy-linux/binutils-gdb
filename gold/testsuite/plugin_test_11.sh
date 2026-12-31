@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # plugin_test_11.sh -- a test case for the plugin API.
 

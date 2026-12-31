@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # strong_ref_weak_def.sh -- test non-weak reference to a weak symbol defined
 # in a DSO.

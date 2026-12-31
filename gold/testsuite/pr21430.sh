@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # pr21430.sh -- test the position of a relaxed section.
 

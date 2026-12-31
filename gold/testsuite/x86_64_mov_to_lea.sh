@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # x86_64_mov_to_lea.sh -- a test for mov2lea conversion.
 

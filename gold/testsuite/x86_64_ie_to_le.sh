@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # x86_64_ie_to_le.sh -- a test for IE -> LE conversion.
 

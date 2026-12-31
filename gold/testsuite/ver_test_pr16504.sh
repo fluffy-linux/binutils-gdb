@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # ver_test_pr16504.sh -- test that undef gets correct version with LTO.
 

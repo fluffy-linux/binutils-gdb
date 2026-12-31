@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # GDB script to create list of files to check using gdb_ari.sh.
 #

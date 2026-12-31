@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # icf_sht_rel_addend_test.sh -- test --icf=all
 

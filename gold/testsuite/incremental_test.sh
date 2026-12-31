@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # incremental_test.sh -- test that incremental linking information is correct.
 

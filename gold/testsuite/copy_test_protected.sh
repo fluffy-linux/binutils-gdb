@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # copy_test_protected.sh -- a test case for copy relocations.
 

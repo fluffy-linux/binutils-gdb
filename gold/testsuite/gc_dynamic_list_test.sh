@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # gc_comdat_test.sh -- test --gc-sections
 

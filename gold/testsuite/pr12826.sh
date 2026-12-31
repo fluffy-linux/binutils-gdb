@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # pr12826.sh -- a test case for combining ARM arch attributes.
 

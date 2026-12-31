@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # i386_mov_to_lea.sh -- a test for mov2lea conversion.
 

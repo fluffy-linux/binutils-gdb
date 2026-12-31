@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_farcall_arm_arm.sh -- a test case for ARM->ARM farcall veneers
 

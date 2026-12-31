@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # script_test_7.sh -- test for SEGMENT_START expressions.
 

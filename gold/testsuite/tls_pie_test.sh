@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # tls_pie_test.sh -- a test case for TLS symbols in PIE executables.
 

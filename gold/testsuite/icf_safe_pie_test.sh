@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # icf_safe_pie_test.sh -- test --icf=safe -pie
 

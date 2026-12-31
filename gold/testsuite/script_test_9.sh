@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # script_test_9.sh -- Check that the script_test_9.t script has placed
 # .init and .text in the same segment.

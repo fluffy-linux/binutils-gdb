@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_target2_rel.sh -- test --target2=rel option.
 # This test is based on ld/testsuite/ld-arm/arm-target2-rel.d.

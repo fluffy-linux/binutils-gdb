@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # This filters GDB source before Doxygen can get confused by it;
 # this script is listed in the doxyfile. The output is not very

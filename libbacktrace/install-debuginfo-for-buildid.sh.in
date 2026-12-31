@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # install-debug-info-for-buildid.sh -- Helper script for libbacktrace library
 # testing.

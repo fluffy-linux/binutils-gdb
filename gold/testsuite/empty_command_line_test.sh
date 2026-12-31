@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # empty_command_line_test.sh -- test various command lines with no inputs
 

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # pr23016_2.sh -- check that relocations get written to separate sections
 # when data sections of the same name are not merged.

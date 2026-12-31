@@ -1,4 +1,4 @@
-#! /bin/sh
+#!/sw/bash/bin/sh
 
 # GDB script to create web ARI page directly from within gdb/ari directory.
 #

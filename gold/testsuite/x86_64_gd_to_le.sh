@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # x86_64_gd_to_ie.sh -- a test for GDesc -> IE conversion.
 

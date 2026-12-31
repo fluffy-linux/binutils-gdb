@@ -1,4 +1,4 @@
-#! /bin/sh
+#!/sw/bash/bin/sh
 # CGEN generic assembler support code.
 #
 #   Copyright (C) 2000-2025 Free Software Foundation, Inc.

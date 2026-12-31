@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # plugin_pr22868.sh -- a test case for the plugin API.
 

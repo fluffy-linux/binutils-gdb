@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # icf_keep_unique_test.sh -- test --icf --keep-unique
 

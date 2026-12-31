@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # split_i386.sh -- test -fstack-split for i386
 

@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/sw/python/bin/python3
 
 # Copyright (C) 2018-2025 Free Software Foundation, Inc.
 #

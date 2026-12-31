@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # pr14265.sh -- test --gc-sections with KEEP
 

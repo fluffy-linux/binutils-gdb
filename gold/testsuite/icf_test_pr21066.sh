@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # icf_test_pr21066.sh -- regression test for ICF tracking exception handling
 # metadata differences

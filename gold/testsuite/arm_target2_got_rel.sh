@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_target2_got_rel.sh -- test --target2=got-rel options.
 # This test is based on ld/testsuite/ld-arm/arm-target2-got-rel.d.

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/sw/python/bin/python3
 # pylint: disable=invalid-name
 
 # Copyright (C) 2024-2025 Free Software Foundation, Inc.

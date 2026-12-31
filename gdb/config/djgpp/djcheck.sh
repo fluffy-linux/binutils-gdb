@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # A shell script to run the test suite on the DJGPP version of GDB.
 

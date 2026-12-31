@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # pr23016_1.sh -- check that .eh_frame sections and their relocations
 # are merged together even when mixing SHT_PROGBITS and SHT_X86_64_UNWIND.

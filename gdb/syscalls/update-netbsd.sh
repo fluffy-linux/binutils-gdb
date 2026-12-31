@@ -1,4 +1,4 @@
-#! /bin/sh
+#!/sw/bash/bin/sh
 
 # Copyright (C) 2020-2025 Free Software Foundation, Inc.
 #

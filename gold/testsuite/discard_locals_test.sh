@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # discard_locals_test.sh -- test that local symbols are discarded.
 

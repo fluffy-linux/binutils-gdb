@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # gc_orphan_section_test.sh -- test --gc-sections
 

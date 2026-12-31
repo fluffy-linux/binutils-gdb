@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_unaligned_reloc.sh -- test ARM unaligned static data relocations.
 

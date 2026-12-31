@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 # genscripts.sh - generate the ld-emulation-target specific files
 # Copyright (C) 2004-2025 Free Software Foundation, Inc.
 #

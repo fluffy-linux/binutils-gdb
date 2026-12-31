@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/sw/bash/bin/bash
 # Wrapper around gcc to tweak the output in various ways when running
 # the testsuite.
 

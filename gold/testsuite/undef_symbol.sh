@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # undef_symbol.sh -- a test case for undefined symbols in shared libraries
 

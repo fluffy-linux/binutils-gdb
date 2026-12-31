@@ -1,4 +1,4 @@
-#! /usr/bin/perl -w
+#!/sw/perl/bin/perl -w
 
 #   Copyright (C) 1999-2025 Free Software Foundation, Inc.
 

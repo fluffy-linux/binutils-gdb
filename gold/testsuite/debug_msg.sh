@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # debug_msg.sh -- a test case for printing debug info for missing symbols.
 

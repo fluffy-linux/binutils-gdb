@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # defsym_test.sh -- test that --defsym copies type and visiblity.
 

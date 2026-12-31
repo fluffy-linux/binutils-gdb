@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # exclude_libs_test.sh -- test that library symbols are not exported.
 

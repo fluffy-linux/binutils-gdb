@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # aarch64_tlsdesc.sh -- test R_AARCH64_TLSDESC_* relocations.
 

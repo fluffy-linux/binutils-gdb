@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # split_x86_64.sh -- test -fstack-split for x86_64
 

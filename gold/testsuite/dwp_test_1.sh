@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # dwp_test_1.sh -- Test the dwp tool.
 

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # hidden_test.sh -- a test case for hidden and internal symbols.
 

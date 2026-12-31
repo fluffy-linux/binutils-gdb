@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 #  Multi-build script for testing compilation of all maintained
 #  configs of GDB.

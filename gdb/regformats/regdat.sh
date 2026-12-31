@@ -1,4 +1,4 @@
-#!/bin/sh -u
+#!/sw/bash/bin/sh -u
 
 # Register protocol definitions for GDB, the GNU debugger.
 # Copyright (C) 2001-2025 Free Software Foundation, Inc.

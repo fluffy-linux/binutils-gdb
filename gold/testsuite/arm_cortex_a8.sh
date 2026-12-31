@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_cortex_a8.sh -- a test case for the Cortex-A8 workaround.
 

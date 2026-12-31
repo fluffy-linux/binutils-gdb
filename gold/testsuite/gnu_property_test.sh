@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # gnu_property_test.sh -- test .note.gnu.property section.
 

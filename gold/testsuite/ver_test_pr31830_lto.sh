@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # ver_test_pr31830_lto.sh -- a test case for version scripts with LTO
 

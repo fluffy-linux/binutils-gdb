@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # no_version_test.sh -- test that .gnu.version* sections are not created
 # in a shared object when symbol versioning is not used.

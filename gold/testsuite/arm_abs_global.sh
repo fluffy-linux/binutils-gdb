@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # arm_abs_global.sh -- test ARM absolute relocations against global symbols.
 

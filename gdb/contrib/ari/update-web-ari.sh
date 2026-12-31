@@ -1,4 +1,4 @@
-#!/bin/sh -x
+#!/sw/bash/bin/sh -x
 
 # GDB script to create GDB ARI web page.
 #

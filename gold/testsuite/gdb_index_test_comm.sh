@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # gdb_index_test_comm.sh -- common code for --gdb-index tests.
 

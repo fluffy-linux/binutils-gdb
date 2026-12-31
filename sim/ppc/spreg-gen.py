@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/sw/python/bin/python3
 # Copyright (C) 1994-1995 Andrew Cagney <cagney@highland.com.au>
 # Copyright (C) 1996-2024 Free Software Foundation, Inc.
 #
