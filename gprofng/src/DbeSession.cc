@@ -451,7 +451,7 @@ DbeSession::~DbeSession ()
   if (defExpName != NULL)
     {
       StringBuilder *sb = new StringBuilder ();
-      sb->append (NTXT ("/bin/rm -rf "));
+      sb->append (NTXT ("rm -rf "));
       sb->append (defExpName);
       char *cmd = sb->toString ();
       system (cmd);
@@ -477,7 +477,7 @@ DbeSession::unlink_tmp_files ()
     }
   if (tmp_dir_name)
     {
-      char *cmd = dbe_sprintf (NTXT ("/bin/rm -rf %s"), tmp_dir_name);
+      char *cmd = dbe_sprintf (NTXT ("rm -rf %s"), tmp_dir_name);
       system (cmd);
       free (cmd);
       free (tmp_dir_name);

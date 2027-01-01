@@ -245,7 +245,7 @@ er_archive::clean_old_archive (char *expname, ArchiveExp *founder_exp)
   fprintf (stderr, GTXT ("INFO: removing existing archive: %s\n"), arch);
   if (dbe_stat (arch, NULL) == 0)
     {
-      char *cmd = dbe_sprintf ("/bin/rm -rf %s", arch);
+      char *cmd = dbe_sprintf ("rm -rf %s", arch);
       system (cmd);
       free (cmd);
       if (dbe_stat (arch, NULL) != 0)

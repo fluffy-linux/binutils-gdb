@@ -1959,7 +1959,7 @@ Coll_Ctrl::set_expt (const char *ename, char **warn, bool overwriteExp)
     {
       char *nm = dbe_sprintf ("%s/%s", store_dir, base_name);
       struct stat statbuf;
-      char *cmd = dbe_sprintf ("/bin/rm -rf %s >/dev/null 2>&1", nm);
+      char *cmd = dbe_sprintf ("rm -rf %s >/dev/null 2>&1", nm);
       system (cmd);
       free (cmd);
       if (stat (nm, &statbuf) == 0)

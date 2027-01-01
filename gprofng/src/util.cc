@@ -1188,9 +1188,9 @@ dbe_get_processes (const char *format)
 /**
  * Creates the directory named by the specified path name, including any
  * necessary but nonexistent parent directories.
- * Uses system utility "/bin/mkdir -p"
+ * Uses system utility "mkdir -p"
  * Temporary limitation: path name should not contain spaces.
- * Returns message from "/bin/mkdir -p"
+ * Returns message from "mkdir -p"
  * @param pathname
  * @return result
  */
@@ -1198,7 +1198,7 @@ char *
 dbe_create_directories (const char *pathname)
 {
   StringBuilder sb;
-  char *makedir = dbe_sprintf (NTXT ("/bin/mkdir -p %s 2>&1"), pathname);
+  char *makedir = dbe_sprintf (NTXT ("mkdir -p %s 2>&1"), pathname);
   char out[BUFSIZ];
   FILE *ptr = popen (makedir, "r");
   if (ptr != NULL)
@@ -1222,7 +1222,7 @@ dbe_create_directories (const char *pathname)
 /**
  * Deletes the file or the directory named by the specified path name.
  * If this pathname denotes a directory, then the directory must be empty in order to be deleted.
- * Uses system utility "/bin/rm" or "/bin/rmdir"
+ * Uses system utility "rm" or "rmdir"
  * Temporary limitation: path name should not contain spaces.
  * Returns error message from system utility
  * @param pathname
@@ -1239,9 +1239,9 @@ dbe_delete_file (const char *pathname)
   if (st == 0)
     { // Exists
       if (S_ISDIR (sbuf.st_mode) != 0)      // Directory
-	cmd = dbe_sprintf (NTXT ("/bin/rmdir %s 2>&1"), pathname);
+	cmd = dbe_sprintf (NTXT ("rmdir %s 2>&1"), pathname);
       else if (S_ISREG (sbuf.st_mode) != 0)     // Regular file
-	cmd = dbe_sprintf (NTXT ("/bin/rm %s 2>&1"), pathname);
+	cmd = dbe_sprintf (NTXT ("rm %s 2>&1"), pathname);
     }
   else
     return NULL; // Nothing to remove
