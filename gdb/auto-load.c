@@ -17,6 +17,7 @@
    You should have received a copy of the GNU General Public License
    along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
+#include <glob.h>
 #include <ctype.h>
 #include "auto-load.h"
 #include "gdbsupport/gdb_vecs.h"
@@ -811,15 +812,26 @@ auto_load_objfile_script_1 (struct objfile *objfile, const char *realname,
 	("Searching 'set auto-load scripts-directory' path \"%s\".",
 	 auto_load_dir.c_str ());
 
+      /* A directory may have wildcards: any package's share/gdb/auto-load.  */
+      std::vector<std::string> dirs;
+      for (const gdb::unique_xmalloc_ptr<char> &dir : vec)
+	{
+	  glob_t found;
+	  if (glob (dir.get (), GLOB_NOCHECK, nullptr, &found) == 0)
+	    dirs.insert (dirs.end (), found.gl_pathv,
+			 found.gl_pathv + found.gl_pathc);
+	  globfree (&found);
+	}
+
       /* Convert Windows file name from c:/dir/file to /c/dir/file.  */
       if (HAS_DRIVE_SPEC (debugfile))
 	filename = (std::string("\\") + debugfile[0]
 		    + STRIP_DRIVE_SPEC (debugfile));
 
-      for (const gdb::unique_xmalloc_ptr<char> &dir : vec)
+      for (const std::string &dir : dirs)
 	{
 	  /* FILENAME is absolute, so we don't need a "/" here.  */
-	  debugfile_holder = dir.get () + filename;
+	  debugfile_holder = dir + filename;
 	  debugfile = debugfile_holder.c_str ();
 
 	  input = gdb_fopen_cloexec (debugfile, "r");
