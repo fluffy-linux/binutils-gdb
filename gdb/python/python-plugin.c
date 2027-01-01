@@ -24,6 +24,7 @@
 
 #include "python.c"
 #include <dlfcn.h>
+#include <libintl.h>
 #include "late-library.h"
 
 /* See python.h.  (GDB wants it with the library and without.)  */
@@ -42,8 +43,12 @@ INIT_GDB_FILE (python_plugin)
     {
       const char *why = dlerror ();
 
-      /* That it isn't installed is no fault.  */
-      if (!startswith (why, LIBGDB_PYTHON ": cannot open shared object file"))
+      /* That it isn't installed is no fault.  (glibc has no other sign for
+	 it than its message, which it translates.)  */
+      std::string absent = string_printf
+	("%s: %s", LIBGDB_PYTHON,
+	 dgettext ("libc", "cannot open shared object file"));
+      if (!startswith (why, absent.c_str ()))
 	warning (_("No Python scripting: %s"), why);
       _initialize_python ();
       return;
