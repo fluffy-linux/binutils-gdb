@@ -400,8 +400,7 @@ sub main
 #
 # TBD: check if elfdump should be here too (most likely not though)
 #------------------------------------------------------------------------------
-  my @selected_os_cmds = qw (rm cat hostname locale which printenv uname
-			     readelf mkdir);
+  my @selected_os_cmds = qw (rm cat locale printenv uname readelf mkdir);
 
   my @search_paths_os_cmds = qw (
     /usr/bin
@@ -1928,13 +1927,10 @@ sub check_availability_tool
 
   my ($location_gp_command_ref) = @_;
 
-  my $error_code;
   my $error_occurred;
   my $gp_path;
   my $msg;
-  my $output_which_gp_display_text;
   my $return_value;
-  my $target_cmd;
 
 #------------------------------------------------------------------------------
 # Get the path to gprofng-display-text.
@@ -1956,62 +1952,20 @@ sub check_availability_tool
     {
       $g_path_to_tools = $return_value;
 
-      $msg = "located $GP_DISPLAY_TEXT in the execution directory";
+      $msg = "located $GP_DISPLAY_TEXT in $gp_path";
       gp_message ("debug", $subr_name, $msg);
       $msg = "g_path_to_tools = $g_path_to_tools";
       gp_message ("debug", $subr_name, $msg);
     }
   else
-#------------------------------------------------------------------------------
-# Something went wrong, but perhaps we can still continue.  Try to find
-# $GP_DISPLAY_TEXT through the search path.
-#------------------------------------------------------------------------------
     {
-      $msg  = $g_html_new_line;
-      $msg .= "could not find $GP_DISPLAY_TEXT in directory $gp_path :";
-      $msg .= " $return_value";
-      gp_message ("warning", $subr_name, $msg);
+      $msg = "could not find $GP_DISPLAY_TEXT: $return_value";
+      gp_message ("error", $subr_name, $msg);
 
-#------------------------------------------------------------------------------
-# Check if we can find $GP_DISPLAY_TEXT in the search path.
-#------------------------------------------------------------------------------
-      $msg = "check for $GP_DISPLAY_TEXT to be in the search path";
-      gp_message ("debug", $subr_name, $msg);
+      $g_total_error_count++;
 
-      gp_message ("warning", $subr_name, $msg);
-      $g_total_warning_count++;
-
-      $target_cmd = $g_mapped_cmds{"which"} . " $GP_DISPLAY_TEXT 2>&1";
-
-      ($error_code, $output_which_gp_display_text) =
-					      execute_system_cmd ($target_cmd);
-
-      if ($error_code == 0)
-        {
-          my ($gp_file_name, $gp_path, $suffix_not_used) =
-                                     fileparse ($output_which_gp_display_text);
-          $g_path_to_tools = $gp_path;
-
-          $msg  = "located $GP_DISPLAY_TEXT in $g_path_to_tools";
-          gp_message ("warning", $subr_name, $msg);
-          $msg = "this is the version that will be used";
-          gp_message ("warning", $subr_name, $msg);
-
-          $msg = "the $GP_DISPLAY_TEXT tool is in the search path";
-          gp_message ("debug", $subr_name, $msg);
-          $msg = "g_path_to_tools = $g_path_to_tools";
-          gp_message ("debug", $subr_name, $msg);
-        }
-      else
-        {
-          $msg = "failure to find $GP_DISPLAY_TEXT in the search path";
-          gp_message ("error", $subr_name, $msg);
-
-          $g_total_error_count++;
-
-          gp_message ("abort", $subr_name, $g_abort_msg);
-        }
-     }
+      gp_message ("abort", $subr_name, $g_abort_msg);
+    }
 
   return (\$g_path_to_tools);
 
@@ -4677,6 +4631,20 @@ sub find_path_to_gp_display_text
   gp_message ("debug", $subr_name, "gp_path  = $gp_path");
 
   my $gp_display_text_instance = $gp_path . $GP_DISPLAY_TEXT;
+
+#------------------------------------------------------------------------------
+# If it is not next to this script, it can be in the search path.
+#------------------------------------------------------------------------------
+  if (not -e $gp_display_text_instance)
+    {
+      my $found = qx (command -v $GP_DISPLAY_TEXT 2>/dev/null);
+      chomp ($found);
+      if ($found ne "")
+        {
+          $gp_display_text_instance = $found;
+          $gp_path = (fileparse ($found))[1];
+        }
+    }
 
 #------------------------------------------------------------------------------
 # Check if $GP_DISPLAY_TEXT exists, is not empty, and executable.
@@ -9501,7 +9469,6 @@ sub get_system_config_info
   my $subr_name = get_my_name ();
 
   my $error_code;
-  my $hostname_current;
   my $ignore_output;
   my $msg;
   my $target_cmd;
@@ -9569,21 +9536,7 @@ sub get_system_config_info
 # The current hostname is used to compare against the hostname(s) found in the
 # experiment directories.
 #------------------------------------------------------------------------------
-  $target_cmd       = $g_mapped_cmds{hostname};
-  $hostname_current = qx ($target_cmd); chomp ($hostname_current);
-  $error_code       = ${^CHILD_ERROR_NATIVE};
- 
-  if ($error_code == 0)
-    {
-      $local_system_config{"hostname_current"} = $hostname_current;
-    }
-  else
-#------------------------------------------------------------------------------
-# This is unlikely to happen, but you never know.
-#------------------------------------------------------------------------------
-    {
-      gp_message ("abort", $subr_name, "failure to execute the hostname command");
-    }
+  $local_system_config{"hostname_current"} = $nodename;
   for my $key (sort keys %local_system_config)
     {
       gp_message ("debug", $subr_name, "local_system_config{$key} = $local_system_config{$key}");

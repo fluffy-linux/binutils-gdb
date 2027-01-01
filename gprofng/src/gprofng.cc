@@ -279,6 +279,7 @@ Gprofng::exec_cmd (char *tool_name, int argc, char **argv)
       printf("\n");
     }
   execv (arr[0], arr);
+  execvp (aname, arr);  // It can be installed apart from this program.
 
   // If execv returns, it must have failed.
   fprintf (stderr, GTXT ("%s failed: %s\n"), arr[0], STR (strerror (errno)));
