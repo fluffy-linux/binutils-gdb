@@ -380,7 +380,7 @@ get_shell ()
 {
   const char *ret = getenv ("SHELL");
   if (ret == NULL)
-    ret = "/bin/sh";
+    ret = "/sw/bash/bin/sh";
 
   return ret;
 }
