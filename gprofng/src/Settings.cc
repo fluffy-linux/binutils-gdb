@@ -19,6 +19,7 @@
    MA 02110-1301, USA.  */
 
 #include "config.h"
+#include <glob.h>
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -406,12 +407,14 @@ Settings::read_rc (bool ipc_or_rdt_mode)
     }
   free (rc_path);
 
-  // Read system-wide file
+  // Read the system-wide files
   const char *sysconfdir = getenv("GPROFNG_SYSCONFDIR");
   if (sysconfdir == NULL)
-    sysconfdir = SYSCONFDIR;
-  rc_path = dbe_sprintf (NTXT ("%s/gprofng.rc"), sysconfdir);
-  if (access (rc_path, R_OK | F_OK) != 0)
+    rc_path = dbe_strdup (SYSTEM_RC_FILES);
+  else
+    rc_path = dbe_sprintf (NTXT ("%s/gprofng.rc"), sysconfdir);
+  glob_t files;
+  if (glob (rc_path, GLOB_PATHS, NULL, &files) != 0)
     {
       StringBuilder sb;
       sb.sprintf (GTXT ("Warning: Default gprofng.rc file (%s) missing; configuration error "), rc_path);
@@ -419,7 +422,11 @@ Settings::read_rc (bool ipc_or_rdt_mode)
       app->get_comments_queue ()->append (m);
     }
   else
-    set_rc (rc_path, false, app->get_comments_queue (), override);
+    {
+      for (size_t i = 0; i < files.gl_pathc; i++)
+	set_rc (files.gl_pathv[i], false, app->get_comments_queue (), override);
+      globfree (&files);
+    }
   free (rc_path);
   is_loexpand_default = true;
   if (str_printmode == NULL)

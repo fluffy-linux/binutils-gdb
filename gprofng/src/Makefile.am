@@ -114,8 +114,11 @@ ZLIBINC = @zlibinc@
 LOCALEDIR = @localedir@
 SYSCONFDIR = @sysconfdir@
 
+# system_rc_files, if the environment has it: where the system-wide gprofng.rc
+# is, a list, FILE:FILE..., in which a component can be `*'.  The first
+# appearance of a setting counts.
 AM_CPPFLAGS = $(GPROFNG_CPPFLAGS) -DLOCALEDIR=\"$(LOCALEDIR)\" \
-	-DSYSCONFDIR=\"$(SYSCONFDIR)\" -DLIBDIR=\"$(libdir)\" \
+	-DSYSTEM_RC_FILES='"$(or $(system_rc_files),$(SYSCONFDIR)/gprofng.rc)"' -DLIBDIR=\"$(libdir)\" \
 	-I.. -I$(srcdir) \
 	-I$(srcdir)/../common \
 	-I$(srcdir)/../../include -I$(srcdir)/../../opcodes \
