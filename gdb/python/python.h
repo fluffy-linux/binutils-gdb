@@ -22,7 +22,7 @@
 
 #include "extension.h"
 
-/* This is all that python exports to gdb.  */
+/* This is all that python exports to gdb (by gdb_python_init, below).  */
 extern const struct extension_language_defn extension_language_python;
 
 /* Command element for the 'python' command.  */
@@ -33,5 +33,10 @@ extern cmd_list_element *python_cmd_element;
    gdbpy_source_objfile_script and gdbpy_execute_objfile_script; it is NULL
    at other times.  */
 extern struct objfile *gdbpy_current_objfile;
+
+/* The function of libgdb-python.so that GDB calls: it runs the initializers
+   of the files there, and returns the library's extension_language_python.  */
+typedef const struct extension_language_defn *gdb_python_init_ftype ();
+extern "C" gdb_python_init_ftype gdb_python_init;
 
 #endif /* GDB_PYTHON_PYTHON_H */

@@ -85,12 +85,20 @@ const struct extension_language_defn extension_language_gdb =
    pretty-printed value is the one that is used.  This algorithm is employed
    throughout.  */
 
-static const std::array<const extension_language_defn *, 2> extension_languages
+static std::array<const extension_language_defn *, 2> extension_languages
 {
   /* To preserve existing behavior, python should always appear first.  */
   &extension_language_python,
   &extension_language_guile,
 };
+
+/* See extension.h.  */
+
+void
+set_extension_language_python (const struct extension_language_defn *extlang)
+{
+  extension_languages[0] = extlang;
+}
 
 /* Return a pointer to the struct extension_language_defn object of
    extension language LANG.

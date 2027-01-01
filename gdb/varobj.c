@@ -33,12 +33,7 @@
 #include <algorithm>
 #include "observable.h"
 
-#if HAVE_PYTHON
-#include "python/python.h"
-#include "python/python-internal.h"
-#else
-typedef int PyObject;
-#endif
+#include "varobj-python.h"
 
 /* See varobj.h.  */
 
@@ -54,94 +49,15 @@ show_varobjdebug (struct ui_file *file, int from_tty,
 const char *varobj_format_string[] =
   { "natural", "binary", "decimal", "hexadecimal", "octal", "zero-hexadecimal" };
 
-/* True if we want to allow Python-based pretty-printing.  */
-static bool pretty_printing = false;
+/* See varobj-python.h.  */
+bool varobj_pretty_printing = false;
+const varobj_python_ops *varobj_python = nullptr;
 
 void
 varobj_enable_pretty_printing (void)
 {
-  pretty_printing = true;
+  varobj_pretty_printing = true;
 }
-
-/* Data structures */
-
-/* Every root variable has one of these structures saved in its
-   varobj.  */
-struct varobj_root
-{
-  /* The expression for this parent.  */
-  expression_up exp;
-
-  /* Cached arch from exp, for use in case exp gets invalidated.  */
-  struct gdbarch *gdbarch = nullptr;
-
-  /* Cached language from exp, for use in case exp gets invalidated.  */
-  const struct language_defn *language_defn = nullptr;
-
-  /* Block for which this expression is valid.  */
-  const struct block *valid_block = NULL;
-
-  /* The frame for this expression.  This field is set iff valid_block is
-     not NULL.  */
-  struct frame_id frame = null_frame_id;
-
-  /* The global thread ID that this varobj_root belongs to.  This field
-     is only valid if valid_block is not NULL.
-     When not 0, indicates which thread 'frame' belongs to.
-     When 0, indicates that the thread list was empty when the varobj_root
-     was created.  */
-  int thread_id = 0;
-
-  /* If true, the -var-update always recomputes the value in the
-     current thread and frame.  Otherwise, variable object is
-     always updated in the specific scope/thread/frame.  */
-  bool floating = false;
-
-  /* Flag that indicates validity: set to false when this varobj_root refers
-     to symbols that do not exist anymore.  */
-  bool is_valid = true;
-
-  /* Set to true if the varobj was created as tracking a global.  */
-  bool global = false;
-
-  /* Language-related operations for this variable and its
-     children.  */
-  const struct lang_varobj_ops *lang_ops = NULL;
-
-  /* The varobj for this root node.  */
-  struct varobj *rootvar = NULL;
-};
-
-/* Dynamic part of varobj.  */
-
-struct varobj_dynamic
-{
-  /* Whether the children of this varobj were requested.  This field is
-     used to decide if dynamic varobj should recompute their children.
-     In the event that the frontend never asked for the children, we
-     can avoid that.  */
-  bool children_requested = false;
-
-  /* The pretty-printer constructor.  If NULL, then the default
-     pretty-printer will be looked up.  If None, then no
-     pretty-printer will be installed.  */
-  PyObject *constructor = NULL;
-
-  /* The pretty-printer that has been constructed.  If NULL, then a
-     new printer object is needed, and one will be constructed.  */
-  PyObject *pretty_printer = NULL;
-
-  /* The iterator returned by the printer's 'children' method, or NULL
-     if not available.  */
-  std::unique_ptr<varobj_iter> child_iter;
-
-  /* We request one extra item from the iterator, so that we can
-     report to the caller whether there are more items than we have
-     already reported.  However, we don't want to install this value
-     when we read it, because that will mess up future updates.  So,
-     we stash it here instead.  */
-  std::unique_ptr<varobj_item> saved_item;
-};
 
 /* Private function prototypes */
 
@@ -208,16 +124,6 @@ is_root_p (const struct varobj *var)
 {
   return (var->root->rootvar == var);
 }
-
-#ifdef HAVE_PYTHON
-
-/* See python-internal.h.  */
-gdbpy_enter_varobj::gdbpy_enter_varobj (const struct varobj *var)
-: gdbpy_enter (var->root->gdbarch, var->root->language_defn)
-{
-}
-
-#endif
 
 /* Return the full FRAME which corresponds to the given CORE_ADDR
    or NULL if no FRAME on the chain corresponds to CORE_ADDR.  */
@@ -460,22 +366,6 @@ varobj_delete (struct varobj *var, bool only_children)
   return delete_variable (var, only_children);
 }
 
-#if HAVE_PYTHON
-
-/* Convenience function for varobj_set_visualizer.  Instantiate a
-   pretty-printer for a given value.  */
-static PyObject *
-instantiate_pretty_printer (PyObject *constructor, struct value *value)
-{
-  gdbpy_ref<> val_obj (value_to_value_object (value));
-  if (val_obj == nullptr)
-    return NULL;
-
-  return PyObject_CallFunctionObjArgs (constructor, val_obj.get (), NULL);
-}
-
-#endif
-
 /* Set/Get variable object display format.  */
 
 enum varobj_display_formats
@@ -505,15 +395,8 @@ varobj_get_display_hint (const struct varobj *var)
 {
   gdb::unique_xmalloc_ptr<char> result;
 
-#if HAVE_PYTHON
-  if (!gdb_python_initialized)
-    return NULL;
-
-  gdbpy_enter_varobj enter_py (var);
-
-  if (var->dynamic->pretty_printer != NULL)
-    result = gdbpy_get_display_hint (var->dynamic->pretty_printer);
-#endif
+  if (varobj_python != nullptr)
+    result = varobj_python->get_display_hint (var);
 
   return result;
 }
@@ -639,14 +522,12 @@ install_dynamic_child (struct varobj *var,
 static std::unique_ptr<varobj_iter>
 varobj_get_iterator (struct varobj *var)
 {
-#if HAVE_PYTHON
-  if (var->dynamic->pretty_printer)
+  if (var->dynamic->pretty_printer != nullptr)
     {
       value_print_options opts;
       varobj_formatted_print_options (&opts, var->format);
-      return py_varobj_get_iterator (var, var->dynamic->pretty_printer, &opts);
+      return varobj_python->get_iterator (var, &opts);
     }
-#endif
 
   gdb_assert_not_reached ("requested an iterator from a non-dynamic varobj");
 }
@@ -1006,117 +887,14 @@ varobj_set_value (struct varobj *var, const char *expression)
   return true;
 }
 
-#if HAVE_PYTHON
-
-/* A helper function to install a constructor function and visualizer
-   in a varobj_dynamic.  */
-
-static void
-install_visualizer (struct varobj_dynamic *var, PyObject *constructor,
-		    PyObject *visualizer)
-{
-  Py_XDECREF (var->constructor);
-  var->constructor = constructor;
-
-  Py_XDECREF (var->pretty_printer);
-  var->pretty_printer = visualizer;
-
-  var->child_iter.reset (nullptr);
-}
-
-/* Install the default visualizer for VAR.  */
-
-static void
-install_default_visualizer (struct varobj *var)
-{
-  /* Do not install a visualizer on a CPLUS_FAKE_CHILD.  */
-  if (CPLUS_FAKE_CHILD (var))
-    return;
-
-  if (pretty_printing)
-    {
-      gdbpy_ref<> pretty_printer;
-
-      if (var->value != nullptr)
-	{
-	  pretty_printer = gdbpy_get_varobj_pretty_printer (var->value.get ());
-	  if (pretty_printer == nullptr)
-	    {
-	      gdbpy_print_stack ();
-	      error (_("Cannot instantiate printer for default visualizer"));
-	    }
-	}
-
-      if (pretty_printer == Py_None)
-	pretty_printer.reset (nullptr);
-  
-      install_visualizer (var->dynamic, NULL, pretty_printer.release ());
-    }
-}
-
-/* Instantiate and install a visualizer for VAR using CONSTRUCTOR to
-   make a new object.  */
-
-static void
-construct_visualizer (struct varobj *var, PyObject *constructor)
-{
-  PyObject *pretty_printer;
-
-  /* Do not install a visualizer on a CPLUS_FAKE_CHILD.  */
-  if (CPLUS_FAKE_CHILD (var))
-    return;
-
-  Py_INCREF (constructor);
-  if (constructor == Py_None)
-    pretty_printer = NULL;
-  else
-    {
-      pretty_printer = instantiate_pretty_printer (constructor,
-						   var->value.get ());
-      if (! pretty_printer)
-	{
-	  gdbpy_print_stack ();
-	  Py_DECREF (constructor);
-	  constructor = Py_None;
-	  Py_INCREF (constructor);
-	}
-
-      if (pretty_printer == Py_None)
-	{
-	  Py_DECREF (pretty_printer);
-	  pretty_printer = NULL;
-	}
-    }
-
-  install_visualizer (var->dynamic, constructor, pretty_printer);
-}
-
-#endif /* HAVE_PYTHON */
-
 /* A helper function for install_new_value.  This creates and installs
    a visualizer for VAR, if appropriate.  */
 
 static void
 install_new_value_visualizer (struct varobj *var)
 {
-#if HAVE_PYTHON
-  /* If the constructor is None, then we want the raw value.  If VAR
-     does not have a value, just skip this.  */
-  if (!gdb_python_initialized)
-    return;
-
-  if (var->dynamic->constructor != Py_None && var->value != NULL)
-    {
-      gdbpy_enter_varobj enter_py (var);
-
-      if (var->dynamic->constructor == NULL)
-	install_default_visualizer (var);
-      else
-	construct_visualizer (var, var->dynamic->constructor);
-    }
-#else
-  /* Do nothing.  */
-#endif
+  if (varobj_python != nullptr)
+    varobj_python->install_new_value_visualizer (var);
 }
 
 /* When using RTTI to determine variable type it may be changed in runtime when
@@ -1364,37 +1142,9 @@ varobj_set_child_range (struct varobj *var, int from, int to)
 void 
 varobj_set_visualizer (struct varobj *var, const char *visualizer)
 {
-#if HAVE_PYTHON
-  PyObject *mainmod;
-
-  if (!gdb_python_initialized)
-    return;
-
-  gdbpy_enter_varobj enter_py (var);
-
-  mainmod = PyImport_AddModule ("__main__");
-  gdbpy_ref<> globals
-    = gdbpy_ref<>::new_reference (PyModule_GetDict (mainmod));
-  gdbpy_ref<> constructor (PyRun_String (visualizer, Py_eval_input,
-					 globals.get (), globals.get ()));
-
-  if (constructor == NULL)
-    {
-      gdbpy_print_stack ();
-      error (_("Could not evaluate visualizer expression: %s"), visualizer);
-    }
-
-  construct_visualizer (var, constructor.get ());
-
-  /* If there are any children now, wipe them.  */
-  varobj_delete (var, 1 /* children only */);
-  var->num_children = -1;
-
-  /* Also be sure to reset the print value.  */
-  varobj_set_display_format (var, var->format);
-#else
-  error (_("Python support required"));
-#endif
+  if (varobj_python == nullptr)
+    error (_("Python scripting needs the package gdb-python."));
+  varobj_python->set_visualizer (var, visualizer);
 }
 
 /* If NEW_VALUE is the new value of the given varobj (var), return
@@ -1819,15 +1569,8 @@ varobj::~varobj ()
 {
   varobj *var = this;
 
-#if HAVE_PYTHON
-  if (var->dynamic->pretty_printer != NULL)
-    {
-      gdbpy_enter_varobj enter_py (var);
-
-      Py_XDECREF (var->dynamic->constructor);
-      Py_XDECREF (var->dynamic->pretty_printer);
-    }
-#endif
+  if (var->dynamic->pretty_printer != nullptr)
+    varobj_python->free_visualizer (var);
 
   /* This must be deleted before the root object, because Python-based
      destructors need access to some components.  */
@@ -2108,7 +1851,7 @@ varobj_formatted_print_options (struct value_print_options *opts,
 {
   get_formatted_print_options (opts, format_code[(int) format]);
   opts->deref_ref = false;
-  opts->raw = !pretty_printing;
+  opts->raw = !varobj_pretty_printing;
 }
 
 std::string
@@ -2117,117 +1860,33 @@ varobj_value_get_print_value (struct value *value,
 			      const struct varobj *var)
 {
   struct value_print_options opts;
-  struct type *type = NULL;
-  long len = 0;
-  gdb::unique_xmalloc_ptr<char> encoding;
-  /* Initialize it just to avoid a GCC false warning.  */
-  CORE_ADDR str_addr = 0;
-  bool string_print = false;
+  varobj_value_text text;
 
   if (value == NULL)
     return std::string ();
 
   string_file stb;
-  std::string thevalue;
 
   varobj_formatted_print_options (&opts, format);
 
-#if HAVE_PYTHON
-  if (gdb_python_initialized)
+  if (varobj_python != nullptr)
     {
-      PyObject *value_formatter =  var->dynamic->pretty_printer;
-
-      gdbpy_enter_varobj enter_py (var);
-
-      if (value_formatter)
-	{
-	  if (PyObject_HasAttr (value_formatter, gdbpy_to_string_cst))
-	    {
-	      struct value *replacement;
-
-	      gdbpy_ref<> output = apply_varobj_pretty_printer (value_formatter,
-								&replacement,
-								&stb,
-								&opts);
-
-	      /* If we have string like output ...  */
-	      if (output != nullptr && output != Py_None)
-		{
-		  /* If this is a lazy string, extract it.  For lazy
-		     strings we always print as a string, so set
-		     string_print.  */
-		  if (gdbpy_is_lazy_string (output.get ()))
-		    {
-		      gdbpy_extract_lazy_string (output.get (), &str_addr,
-						 &type, &len, &encoding);
-		      string_print = true;
-		    }
-		  else
-		    {
-		      /* If it is a regular (non-lazy) string, extract
-			 it and copy the contents into THEVALUE.  If the
-			 hint says to print it as a string, set
-			 string_print.  Otherwise just return the extracted
-			 string as a value.  */
-
-		      gdb::unique_xmalloc_ptr<char> s
-			= python_string_to_target_string (output.get ());
-
-		      if (s)
-			{
-			  struct gdbarch *gdbarch;
-
-			  gdb::unique_xmalloc_ptr<char> hint
-			    = gdbpy_get_display_hint (value_formatter);
-			  if (hint)
-			    {
-			      if (!strcmp (hint.get (), "string"))
-				string_print = true;
-			    }
-
-			  thevalue = std::string (s.get ());
-			  len = thevalue.size ();
-			  gdbarch = value->type ()->arch ();
-			  type = builtin_type (gdbarch)->builtin_char;
-
-			  if (!string_print)
-			    return thevalue;
-			}
-		      else
-			gdbpy_print_stack ();
-		    }
-		}
-	      /* If the printer returned a replacement value, set VALUE
-		 to REPLACEMENT.  If there is not a replacement value,
-		 just use the value passed to this function.  */
-	      if (replacement)
-		value = replacement;
-	    }
-	  else
-	    {
-	      /* No to_string method, so if there is a 'children'
-		 method, return the default.  */
-	      if (PyObject_HasAttr (value_formatter, gdbpy_children_cst))
-		return "{...}";
-	    }
-	}
-      else
-	{
-	  /* If we've made it here, we don't want a pretty-printer --
-	     if we had one, it would already have been used.  */
-	  opts.raw = true;
-	}
+      std::optional<std::string> whole
+	= varobj_python->get_value_text (var, value, stb, opts, text);
+      if (whole.has_value ())
+	return *whole;
     }
-#endif
 
   /* If the THEVALUE has contents, it is a regular string.  */
-  if (!thevalue.empty ())
-    current_language->printstr (&stb, type, (gdb_byte *) thevalue.c_str (),
-				len, encoding.get (), 0, &opts);
-  else if (string_print)
+  if (!text.thevalue.empty ())
+    current_language->printstr (&stb, text.type,
+				(gdb_byte *) text.thevalue.c_str (), text.len,
+				text.encoding.get (), 0, &opts);
+  else if (text.string_print)
     /* Otherwise, if string_print is set, and it is not a regular
        string, it is a lazy string.  */
-    val_print_string (type, encoding.get (), str_addr, len, &stb, &opts);
+    val_print_string (text.type, text.encoding.get (), text.str_addr,
+		      text.len, &stb, &opts);
   else
     /* All other cases.  */
     common_val_print (value, &stb, 0, &opts, current_language);

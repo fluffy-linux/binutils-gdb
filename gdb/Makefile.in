@@ -442,7 +442,14 @@ SUBDIR_PYTHON_SRCS = \
 	python/py-xmethods.c \
 	python/python.c
 
-SUBDIR_PYTHON_OBS = $(patsubst %.c,%.o,$(SUBDIR_PYTHON_SRCS))
+# In gdb itself: what opens libgdb-python.so, and does without it.
+SUBDIR_PYTHON_OBS = python/python-plugin.o
+
+# In libgdb-python.so.
+PYTHON_PLUGIN_OBS = $(patsubst %.c,%.o,$(SUBDIR_PYTHON_SRCS))
+
+# Where python/lib is installed: from the environment, if not in GDB_DATADIR.
+GDB_PYTHONDIR ?= $(GDB_DATADIR)/python
 
 SUBDIR_PYTHON_DEPS =
 SUBDIR_PYTHON_LDFLAGS =
@@ -680,8 +687,8 @@ INTERNAL_LDFLAGS = \
 CLIBS = $(SIM) $(READLINE) $(OPCODES) $(LIBCTF) $(BFD) $(ZLIB) $(ZSTD_LIBS) \
         $(LIBSUPPORT) $(INTL) $(LIBIBERTY) $(LIBDECNUMBER) \
 	$(XM_CLIBS) $(GDBTKLIBS)  $(LIBBACKTRACE_LIB) \
-	@LIBS@ @GUILE_LIBS@ @PYTHON_LIBS@ $(AMD_DBGAPI_LIBS) \
-	$(LIBEXPAT) $(LIBLZMA) $(LIBBABELTRACE) $(LIBIPT) \
+	@LIBS@ @GUILE_LIBS@ $(AMD_DBGAPI_LIBS) \
+	$(LIBBABELTRACE) $(LIBIPT) \
 	$(WIN32LIBS) $(LIBGNU) $(LIBGNU_EXTRA_LIBS) $(LIBICONV) \
 	$(GMPLIBS) $(SRCHIGH_LIBS) $(LIBXXHASH) $(PTHREAD_LIBS) \
 	$(DEBUGINFOD_LIBS) $(LIBBABELTRACE_LIB)
@@ -2084,7 +2091,7 @@ generated_files = \
 # Flags needed to compile Python code
 PYTHON_CFLAGS = @PYTHON_CFLAGS@
 
-all: gdb$(EXEEXT) $(CONFIG_ALL) gdb-gdb.py gdb-gdb.gdb gcore gstack gdb-add-index
+all: gdb$(EXEEXT) libgdb-python.so $(CONFIG_ALL) gdb-gdb.py gdb-gdb.gdb gcore gstack gdb-add-index
 	@$(MAKE) $(FLAGS_TO_PASS) DO=all "DODIRS=$(SUBDIRS)" subdir_do
 
 # Rule for compiling .c files in the top-level gdb directory.
@@ -2098,6 +2105,8 @@ $(CONFIG_DEP_SUBDIR):
 
 # Python files need special flags.
 python/%.o: INTERNAL_CFLAGS += $(PYTHON_CFLAGS)
+$(PYTHON_PLUGIN_OBS) python-init.o: INTERNAL_CFLAGS += -fPIC
+python/python.o: INTERNAL_CFLAGS += -DGDB_PYTHONDIR='"$(GDB_PYTHONDIR)"'
 
 # Rules for compiling .c files in the various source subdirectories.
 %.o: $(srcdir)/gdbtk/generic/%.c
@@ -2354,6 +2363,26 @@ stamp-init: $(INIT_FILES) config.status $(srcdir)/make-init-c
 
 .PRECIOUS: init.c
 
+# The same for the files in libgdb-python.so.
+python-init.c: $(SUBDIR_PYTHON_SRCS) $(srcdir)/make-init-c
+	$(ECHO_GEN) $(srcdir)/make-init-c $(filter %.c,$^) \
+		| sed 's/initialize_all_files/initialize_python_files/' > $@
+
+libgdb-python.so: $(PYTHON_PLUGIN_OBS) python-init.o
+	$(ECHO_CXXLD) $(CXX) $(CXX_DIALECT) $(INTERNAL_LDFLAGS) -shared \
+		-Wl,-soname,$@ -o $@ $^ @PYTHON_LIBS@ $(READLINE)
+
+# The functions and variables of gdb that the library uses: gdb exports
+# them.  Those that the library has too, like a class's type_info, which
+# both must see as one, are among them: gdb's is taken.
+python-symbols.list: $(PYTHON_PLUGIN_OBS) python-init.o
+	$(ECHO_GEN) nm -g $^ | awk ' \
+		NF == 3 && $$2 ~ /[TDBRSGC]/ { own[$$3] } \
+		NF >= 2 && $$(NF - 1) ~ /^[UVWuvw]$$/ { used[$$NF] } \
+		END { print "{"; \
+		      for (x in used) if (!(x in own)) print "\"" x "\";"; \
+		      print "};" }' > $@
+
 # Create a library of the gdb object files and build GDB by linking
 # against that.
 #
@@ -2365,9 +2394,10 @@ libgdb.a: $(LIBGDB_OBS)
 	$(RANLIB) libgdb.a
 
 # Removing the old gdb first works better if it is running, at least on SunOS.
-gdb$(EXEEXT): gdb.o $(LIBGDB_OBS) $(CDEPS) $(TDEPLIBS)
+gdb$(EXEEXT): gdb.o $(LIBGDB_OBS) $(CDEPS) $(TDEPLIBS) python-symbols.list
 	$(SILENCE) rm -f gdb$(EXEEXT)
 	$(ECHO_CXXLD) $(CC_LD) $(INTERNAL_LDFLAGS) $(WIN32LDAPP) \
+		-Wl,--dynamic-list=python-symbols.list \
 		-o gdb$(EXEEXT) gdb.o $(LIBGDB_OBS) \
 		$(TDEPLIBS) $(TUI_LIBRARY) $(CLIBS) $(LOADLIBES)
 ifneq ($(CODESIGN_CERT),)
@@ -2849,7 +2879,7 @@ endif
 
 # A list of all the objects we might care about in this build, for
 # dependency tracking.
-all_object_files = gdb.o $(LIBGDB_OBS) gdbtk-main.o
+all_object_files = gdb.o $(LIBGDB_OBS) $(PYTHON_PLUGIN_OBS) python-init.o gdbtk-main.o
 
 # All the .deps files to include.
 all_deps_files = $(foreach dep,$(patsubst %.o,%.Po,$(all_object_files)),\

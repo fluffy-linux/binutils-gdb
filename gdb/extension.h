@@ -237,6 +237,11 @@ typedef std::unique_ptr<xmethod_worker> xmethod_worker_up;
 /* The interface for gdb's own extension(/scripting) language.  */
 extern const struct extension_language_defn extension_language_gdb;
 
+/* Have Python scripting done by EXTLANG, which libgdb-python.so brings.  */
+
+extern void set_extension_language_python
+  (const struct extension_language_defn *extlang);
+
 extern const struct extension_language_defn *get_ext_lang_defn
   (enum extension_language lang);
 

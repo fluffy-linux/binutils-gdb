@@ -875,7 +875,7 @@ class gdbpy_enter_varobj : public gdbpy_enter
 {
  public:
 
-  /* This is defined in varobj.c, where it can access varobj
+  /* This is defined in py-varobj.c, where it can access varobj
      internals.  */
   gdbpy_enter_varobj (const struct varobj *var);
 
@@ -1031,6 +1031,8 @@ PyObject *gdb_py_invalid_object_repr (PyObject *self);
 
 struct varobj_iter;
 struct varobj;
+struct varobj_python_ops;
+extern const varobj_python_ops py_varobj_ops;
 std::unique_ptr<varobj_iter> py_varobj_get_iterator
      (struct varobj *var,
       PyObject *printer,

@@ -78,6 +78,7 @@ static const char *gdbpy_should_print_stack = python_excp_message;
 #include "interps.h"
 #include "event-top.h"
 #include "py-event.h"
+#include "varobj-python.h"
 #include "py-color.h"
 
 /* True if Python has been successfully initialized, false
@@ -2163,7 +2164,7 @@ python_interactive_command (const char *arg, int from_tty)
 {
   arg = skip_spaces (arg);
   if (arg && *arg)
-    error (_("Python scripting is not supported in this copy of GDB."));
+    error (_("Python scripting needs the package gdb-python."));
   else
     {
       counted_command_line l = get_command_line (python_control, "");
@@ -2721,9 +2722,6 @@ test_python ()
 
 #endif /* HAVE_PYTHON */
 
-/* See python.h.  */
-cmd_list_element *python_cmd_element = nullptr;
-
 INIT_GDB_FILE (python)
 {
   cmd_list_element *python_interactive_cmd
@@ -2746,7 +2744,7 @@ printed.  For example:\n\
 	   _("\
 Start a Python interactive prompt.\n\
 \n\
-Python scripting is not supported in this copy of GDB.\n\
+Python scripting needs the package gdb-python.\n\
 This command is only a placeholder.")
 #endif /* HAVE_PYTHON */
 	   );
@@ -2768,7 +2766,7 @@ the end of the command.")
 	   _("\
 Evaluate a Python command.\n\
 \n\
-Python scripting is not supported in this copy of GDB.\n\
+Python scripting needs the package gdb-python.\n\
 This command is only a placeholder.")
 #endif /* HAVE_PYTHON */
 	   );
@@ -2836,6 +2834,18 @@ which don't seem to make sense, indicate that it's on/enabled."),
 
 #ifdef HAVE_PYTHON
 
+/* See python.h.  */
+
+void initialize_python_files ();
+
+const struct extension_language_defn *
+gdb_python_init ()
+{
+  initialize_python_files ();
+  varobj_python = &py_varobj_ops;
+  return &extension_language_python;
+}
+
 /* Helper function for gdbpy_initialize.  This does the work and then
    returns false if an error has occurred and must be displayed, or true on
    success.  */
@@ -2850,6 +2860,9 @@ do_initialize (const struct extension_language_defn *extlang)
 
   std::string gdb_pythondir = (std::string (gdb_datadir) + SLASH_STRING
 			       + "python");
+  /* Installed, they are beside this library, not beside gdb.  */
+  if (access (gdb_pythondir.c_str (), F_OK) != 0)
+    gdb_pythondir = GDB_PYTHONDIR;
 
   sys_path = PySys_GetObject ("path");
 
