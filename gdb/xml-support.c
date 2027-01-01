@@ -33,6 +33,69 @@ static bool debug_xml;
 #ifdef HAVE_LIBEXPAT
 
 #include "gdb_expat.h"
+#include "late-library.h"
+
+/* expat is opened when there is XML to parse.  */
+
+#define LIBEXPAT_SONAME "libexpat.so.1"
+LATE_LIBRARY_NOTE (expat_note, "xml",
+		   "Target descriptions, names of system calls",
+		   LIBEXPAT_SONAME);
+
+#define EXPAT_FUNCTIONS(FUNCTION)					\
+  FUNCTION (XML_DefaultCurrent)						\
+  FUNCTION (XML_ErrorString)						\
+  FUNCTION (XML_ExternalEntityParserCreate)				\
+  FUNCTION (XML_GetCurrentLineNumber)					\
+  FUNCTION (XML_GetErrorCode)						\
+  FUNCTION (XML_Parse)							\
+  FUNCTION (XML_ParserCreateNS)						\
+  FUNCTION (XML_ParserFree)						\
+  FUNCTION (XML_SetCharacterDataHandler)				\
+  FUNCTION (XML_SetDefaultHandler)					\
+  FUNCTION (XML_SetDoctypeDeclHandler)					\
+  FUNCTION (XML_SetElementHandler)					\
+  FUNCTION (XML_SetExternalEntityRefHandler)				\
+  FUNCTION (XML_SetParamEntityParsing)					\
+  FUNCTION (XML_SetUserData)						\
+  FUNCTION (XML_SetXmlDeclHandler)					\
+  FUNCTION (XML_StopParser)						\
+  FUNCTION (XML_UseForeignDTD)
+
+static struct
+{
+#define DECLARE(NAME) decltype (&::NAME) NAME;
+  EXPAT_FUNCTIONS (DECLARE)
+#undef DECLARE
+} expat;
+
+/* Return whether expat is there, for parsing the document NAME.  */
+
+static bool
+load_expat (const char *name)
+{
+  static bool loaded = false;
+
+  if (loaded)
+    return true;
+
+  try
+    {
+      gdb_dlhandle_up library = gdb_dlopen (LIBEXPAT_SONAME);
+#define LOAD(NAME) late_library_symbol (library, #NAME, expat.NAME);
+      EXPAT_FUNCTIONS (LOAD)
+#undef LOAD
+      library.release ();
+    }
+  catch (const gdb_exception_error &ex)
+    {
+      warning (_("Could not parse %s: %s"), name, ex.what ());
+      return false;
+    }
+
+  loaded = true;
+  return true;
+}
 
 /* The maximum depth of <xi:include> nesting.  No need to be miserly,
    we just want to avoid running out of stack on loops.  */
@@ -117,7 +180,7 @@ struct gdb_xml_parser
   {
     m_error = std::move (error);
 #ifdef HAVE_XML_STOPPARSER
-    XML_StopParser (m_expat_parser, XML_FALSE);
+    expat.XML_StopParser (m_expat_parser, XML_FALSE);
 #endif
   }
 
@@ -178,7 +241,7 @@ gdb_xml_body_text (void *data, const XML_Char *text, int length)
 void
 gdb_xml_parser::vdebug (const char *format, va_list ap)
 {
-  int line = XML_GetCurrentLineNumber (m_expat_parser);
+  int line = expat.XML_GetCurrentLineNumber (m_expat_parser);
 
   std::string message = string_vprintf (format, ap);
   if (line)
@@ -207,7 +270,7 @@ gdb_xml_debug (struct gdb_xml_parser *parser, const char *format, ...)
 void
 gdb_xml_parser::verror (const char *format, va_list ap)
 {
-  int line = XML_GetCurrentLineNumber (m_expat_parser);
+  int line = expat.XML_GetCurrentLineNumber (m_expat_parser);
 
   m_last_line = line;
   throw_verror (XML_PARSE_ERROR, format, ap);
@@ -281,7 +344,7 @@ gdb_xml_parser::start_element (const XML_Char *name,
 	 list into the new scope even if there was no match.  */
       if (m_is_xinclude)
 	{
-	  XML_DefaultCurrent (m_expat_parser);
+	  expat.XML_DefaultCurrent (m_expat_parser);
 
 	  scope_level &unknown_scope = m_scopes.back ();
 	  unknown_scope.elements = scope.elements;
@@ -441,7 +504,7 @@ gdb_xml_parser::end_element (const XML_Char *name)
 				   m_user_data, body);
     }
   else if (scope->element == NULL)
-    XML_DefaultCurrent (m_expat_parser);
+    expat.XML_DefaultCurrent (m_expat_parser);
 
   /* Pop the scope level.  */
   m_scopes.pop_back ();
@@ -469,7 +532,7 @@ gdb_xml_end_element_wrapper (void *data, const XML_Char *name)
 
 gdb_xml_parser::~gdb_xml_parser ()
 {
-  XML_ParserFree (m_expat_parser);
+  expat.XML_ParserFree (m_expat_parser);
 }
 
 /* Initialize a parser.  */
@@ -483,16 +546,16 @@ gdb_xml_parser::gdb_xml_parser (const char *name,
     m_dtd_name (NULL),
     m_is_xinclude (false)
 {
-  m_expat_parser = XML_ParserCreateNS (NULL, '!');
+  m_expat_parser = expat.XML_ParserCreateNS (NULL, '!');
   if (m_expat_parser == NULL)
     malloc_failure (0);
 
-  XML_SetUserData (m_expat_parser, this);
+  expat.XML_SetUserData (m_expat_parser, this);
 
   /* Set the callbacks.  */
-  XML_SetElementHandler (m_expat_parser, gdb_xml_start_element_wrapper,
+  expat.XML_SetElementHandler (m_expat_parser, gdb_xml_start_element_wrapper,
 			 gdb_xml_end_element_wrapper);
-  XML_SetCharacterDataHandler (m_expat_parser, gdb_xml_body_text);
+  expat.XML_SetCharacterDataHandler (m_expat_parser, gdb_xml_body_text);
 
   /* Initialize the outer scope.  */
   m_scopes.emplace_back (elements);
@@ -530,20 +593,20 @@ gdb_xml_fetch_external_entity (XML_Parser expat_parser,
 	return XML_STATUS_ERROR;
     }
 
-  entity_parser = XML_ExternalEntityParserCreate (expat_parser,
-						  context, NULL);
+  entity_parser = expat.XML_ExternalEntityParserCreate (expat_parser,
+							context, NULL);
 
   /* Don't use our handlers for the contents of the DTD.  Just let expat
      process it.  */
-  XML_SetElementHandler (entity_parser, NULL, NULL);
-  XML_SetDoctypeDeclHandler (entity_parser, NULL, NULL);
-  XML_SetXmlDeclHandler (entity_parser, NULL);
-  XML_SetDefaultHandler (entity_parser, NULL);
-  XML_SetUserData (entity_parser, NULL);
+  expat.XML_SetElementHandler (entity_parser, NULL, NULL);
+  expat.XML_SetDoctypeDeclHandler (entity_parser, NULL, NULL);
+  expat.XML_SetXmlDeclHandler (entity_parser, NULL);
+  expat.XML_SetDefaultHandler (entity_parser, NULL);
+  expat.XML_SetUserData (entity_parser, NULL);
 
-  status = XML_Parse (entity_parser, text, strlen (text), 1);
+  status = expat.XML_Parse (entity_parser, text, strlen (text), 1);
 
-  XML_ParserFree (entity_parser);
+  expat.XML_ParserFree (entity_parser);
   return status;
 }
 
@@ -554,16 +617,16 @@ gdb_xml_parser::use_dtd (const char *dtd_name)
 
   m_dtd_name = dtd_name;
 
-  XML_SetParamEntityParsing (m_expat_parser,
+  expat.XML_SetParamEntityParsing (m_expat_parser,
 			     XML_PARAM_ENTITY_PARSING_UNLESS_STANDALONE);
-  XML_SetExternalEntityRefHandler (m_expat_parser,
+  expat.XML_SetExternalEntityRefHandler (m_expat_parser,
 				   gdb_xml_fetch_external_entity);
 
   /* Even if no DTD is provided, use the built-in DTD anyway.  */
-  err = XML_UseForeignDTD (m_expat_parser, XML_TRUE);
+  err = expat.XML_UseForeignDTD (m_expat_parser, XML_TRUE);
   if (err != XML_ERROR_NONE)
     internal_error (_("XML_UseForeignDTD failed: %s"),
-		    XML_ErrorString (err));
+		    expat.XML_ErrorString (err));
 }
 
 /* Invoke PARSER on BUFFER.  BUFFER is the data to parse, which
@@ -581,7 +644,7 @@ gdb_xml_parser::parse (const char *buffer)
 
   gdb_xml_debug (this, _("Starting:\n%s"), buffer);
 
-  status = XML_Parse (m_expat_parser, buffer, strlen (buffer), 1);
+  status = expat.XML_Parse (m_expat_parser, buffer, strlen (buffer), 1);
 
   if (status == XML_STATUS_OK && m_error.reason == 0)
     return 0;
@@ -594,9 +657,9 @@ gdb_xml_parser::parse (const char *buffer)
     }
   else if (status == XML_STATUS_ERROR)
     {
-      enum XML_Error err = XML_GetErrorCode (m_expat_parser);
+      enum XML_Error err = expat.XML_GetErrorCode (m_expat_parser);
 
-      error_string = XML_ErrorString (err);
+      error_string = expat.XML_ErrorString (err);
     }
   else
     {
@@ -618,6 +681,9 @@ gdb_xml_parse_quick (const char *name, const char *dtd_name,
 		     const struct gdb_xml_element *elements,
 		     const char *document, void *user_data)
 {
+  if (!load_expat (name))
+    return -1;
+
   gdb_xml_parser parser (name, elements, user_data);
   if (dtd_name != NULL)
     parser.use_dtd (dtd_name);
@@ -873,24 +939,27 @@ xml_process_xincludes (std::string &result,
 		       const char *name, const char *text,
 		       xml_fetch_another fetcher, int depth)
 {
+  if (!load_expat (name))
+    return false;
+
   xinclude_parsing_data data (result, fetcher, depth);
 
   gdb_xml_parser parser (name, xinclude_elements, &data);
   parser.set_is_xinclude (true);
 
-  XML_SetCharacterDataHandler (parser.expat_parser (), NULL);
-  XML_SetDefaultHandler (parser.expat_parser (), xml_xinclude_default);
+  expat.XML_SetCharacterDataHandler (parser.expat_parser (), NULL);
+  expat.XML_SetDefaultHandler (parser.expat_parser (), xml_xinclude_default);
 
   /* Always discard the XML version declarations; the only important
      thing this provides is encoding, and our result will have been
      converted to UTF-8.  */
-  XML_SetXmlDeclHandler (parser.expat_parser (), xml_xinclude_xml_decl);
+  expat.XML_SetXmlDeclHandler (parser.expat_parser (), xml_xinclude_xml_decl);
 
   if (depth > 0)
     /* Discard the doctype for included documents.  */
-    XML_SetDoctypeDeclHandler (parser.expat_parser (),
-			       xml_xinclude_start_doctype,
-			       xml_xinclude_end_doctype);
+    expat.XML_SetDoctypeDeclHandler (parser.expat_parser (),
+				     xml_xinclude_start_doctype,
+				     xml_xinclude_end_doctype);
 
   parser.use_dtd ("xinclude.dtd");
 

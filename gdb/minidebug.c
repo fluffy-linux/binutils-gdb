@@ -30,6 +30,48 @@
 static const registry<bfd>::key<gdb_bfd_ref_ptr> gnu_debug_key;
 
 #include <lzma.h>
+#include "late-library.h"
+
+/* liblzma is opened when there is such a section.  */
+
+#define LIBLZMA_SONAME "liblzma.so.5"
+LATE_LIBRARY_NOTE (lzma_note, "minidebuginfo",
+		   "Debug symbols in the section .gnu_debugdata",
+		   LIBLZMA_SONAME);
+
+#define LZMA_FUNCTIONS(FUNCTION)					\
+  FUNCTION (lzma_block_buffer_decode)					\
+  FUNCTION (lzma_block_header_decode)					\
+  FUNCTION (lzma_index_buffer_decode)					\
+  FUNCTION (lzma_index_end)						\
+  FUNCTION (lzma_index_iter_init)					\
+  FUNCTION (lzma_index_iter_locate)					\
+  FUNCTION (lzma_index_size)						\
+  FUNCTION (lzma_index_uncompressed_size)				\
+  FUNCTION (lzma_stream_footer_decode)
+
+static struct
+{
+#define DECLARE(NAME) decltype (&::NAME) NAME;
+  LZMA_FUNCTIONS (DECLARE)
+#undef DECLARE
+} lzma;
+
+static void
+load_lzma ()
+{
+  static bool loaded = false;
+
+  if (loaded)
+    return;
+
+  gdb_dlhandle_up library = gdb_dlopen (LIBLZMA_SONAME);
+#define LOAD(NAME) late_library_symbol (library, #NAME, lzma.NAME);
+  LZMA_FUNCTIONS (LOAD)
+#undef LOAD
+  library.release ();
+  loaded = true;
+}
 
 /* Allocator function for LZMA.  */
 
@@ -72,7 +114,7 @@ struct gdb_lzma_stream : public gdb_bfd_iovec_base
 
   ~gdb_lzma_stream ()
   {
-    lzma_index_end (index, &gdb_lzma_allocator);
+    lzma.lzma_index_end (index, &gdb_lzma_allocator);
   }
 
   file_ptr read (bfd *abfd, void *buffer, file_ptr nbytes,
@@ -101,7 +143,7 @@ lzma_open (struct bfd *nbfd, asection *section)
       || bfd_seek (section->owner, offset, SEEK_SET) != 0
       || bfd_read (footer, LZMA_STREAM_HEADER_SIZE, section->owner)
 	 != LZMA_STREAM_HEADER_SIZE
-      || lzma_stream_footer_decode (&options, footer) != LZMA_OK
+      || lzma.lzma_stream_footer_decode (&options, footer) != LZMA_OK
       || offset < options.backward_size)
     {
       bfd_set_error (bfd_error_wrong_format);
@@ -115,11 +157,11 @@ lzma_open (struct bfd *nbfd, asection *section)
   if (bfd_seek (section->owner, offset, SEEK_SET) != 0
       || bfd_read (indexdata.data (), options.backward_size, section->owner)
 	 != options.backward_size
-      || lzma_index_buffer_decode (&index, &memlimit, &gdb_lzma_allocator,
+      || lzma.lzma_index_buffer_decode (&index, &memlimit, &gdb_lzma_allocator,
 				   indexdata.data (), &pos,
 				   options.backward_size)
 	 != LZMA_OK
-      || lzma_index_size (index) != options.backward_size)
+      || lzma.lzma_index_size (index) != options.backward_size)
     {
       bfd_set_error (bfd_error_wrong_format);
       return NULL;
@@ -152,8 +194,8 @@ gdb_lzma_stream::read (struct bfd *nbfd, void *buf, file_ptr nbytes,
     {
       if (data.empty () || data_start > offset || offset >= data_end)
 	{
-	  lzma_index_iter_init (&iter, index);
-	  if (lzma_index_iter_locate (&iter, offset))
+	  lzma.lzma_index_iter_init (&iter, index);
+	  if (lzma.lzma_index_iter_locate (&iter, offset))
 	    break;
 
 	  gdb::byte_vector compressed (iter.block.total_size);
@@ -168,14 +210,14 @@ gdb_lzma_stream::read (struct bfd *nbfd, void *buf, file_ptr nbytes,
 	  memset (&block, 0, sizeof (block));
 	  block.filters = filters;
 	  block.header_size = lzma_block_header_size_decode (compressed[0]);
-	  if (lzma_block_header_decode (&block, &gdb_lzma_allocator,
+	  if (lzma.lzma_block_header_decode (&block, &gdb_lzma_allocator,
 					compressed.data ())
 	      != LZMA_OK)
 	    break;
 
 	  compressed_pos = block.header_size;
 	  uncompressed_pos = 0;
-	  if (lzma_block_buffer_decode (&block, &gdb_lzma_allocator,
+	  if (lzma.lzma_block_buffer_decode (&block, &gdb_lzma_allocator,
 					compressed.data (), &compressed_pos,
 					iter.block.total_size,
 					uncompressed.data (),
@@ -208,7 +250,7 @@ int
 gdb_lzma_stream::stat (struct bfd *abfd, struct stat *sb)
 {
   memset (sb, 0, sizeof (struct stat));
-  sb->st_size = lzma_index_uncompressed_size (index);
+  sb->st_size = lzma.lzma_index_uncompressed_size (index);
   return 0;
 }
 
@@ -238,6 +280,16 @@ find_separate_debug_file_in_section (struct objfile *objfile)
   gdb_bfd_ref_ptr *shared = gnu_debug_key.get (objfile->obfd.get ());
   if (shared != nullptr)
     return *shared;
+
+  try
+    {
+      load_lzma ();
+    }
+  catch (const gdb_exception_error &ex)
+    {
+      warning (_("Cannot parse .gnu_debugdata section; %s"), ex.what ());
+      return NULL;
+    }
 
   std::string filename = string_printf (_(".gnu_debugdata for %s"),
 					objfile_name (objfile));
