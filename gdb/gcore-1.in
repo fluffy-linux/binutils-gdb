@@ -146,6 +146,12 @@ fi
 
 # Check if the GDB binary is in the expected path.  If not, just
 # quit with a message.
+# GDB may be installed elsewhere than this script.
+if [ ! -f "$binary_path/@GDB_TRANSFORM_NAME@" ]; then
+  binary_path=`command -v @GDB_TRANSFORM_NAME@`
+  binary_path=`dirname "$binary_path"`
+fi
+
 if [ ! -f "$binary_path/@GDB_TRANSFORM_NAME@" ]; then
   echo "gcore: GDB binary (${binary_path}/@GDB_TRANSFORM_NAME@) not found"
   exit 1
