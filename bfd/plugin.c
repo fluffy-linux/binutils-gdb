@@ -37,6 +37,7 @@
 #include "libbfd.h"
 #include "libiberty.h"
 #include <dirent.h>
+#include <glob.h>
 
 #if !defined (HAVE_DLFCN_H) && defined (HAVE_WINDOWS_H)
 
@@ -681,6 +682,17 @@ build_plugin_list (bfd *abfd)
 
   if (has_plugin_list >= 0)
     return;
+
+  /* The plugins that the build named, if one is there.  */
+  glob_t files;
+  if (glob (PLUGIN_FILES, 0, NULL, &files) == 0)
+    {
+      for (size_t n = 0; n < files.gl_pathc; n++)
+	(void) try_load_plugin (files.gl_pathv[n], NULL, abfd, true);
+      globfree (&files);
+      has_plugin_list = plugin_list != NULL;
+      return;
+    }
 
   /* Try not to search the same dir twice, by looking at st_dev and
      st_ino for the dir.  If we are on a file system that always sets
